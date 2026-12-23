@@ -1,0 +1,10 @@
+# Everything the build makes from your copy of the game. Never commit these.
+/work/
+/release/
+# Game files, in case a game folder is copied here by mistake
+*.exe
+*.saf
+*.dll
+# Python
+__pycache__/
+*.pyc

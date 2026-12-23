@@ -1,0 +1,34 @@
+# Pizza Frenzy's trophy set (2026-12-23 v2; port/TROPHY_PLAN.md "Design"). Read by trophy_pack.py; native/pizza/trophy.c unlocks
+# the same ids. Never renumber once a Vita has registered the set (a new set needs a new communication id in
+# art_pizza/trophy/commid.txt).
+# id|grade (P G S B)|name|detail|icon|hidden (optional: h)
+# icon: art name in the game's archive; white:<art> = drop its white page; pizza:<topping>:<count>; pizza:mix:<count>;
+# stack:<n>; stars:<n>; coupon:<topping>; toppings:<n>; logo; platinum
+0|P|World's Greatest Pizza|Earn every other Pizza Frenzy trophy. The whole world knows what truly great pizza is!|platinum
+1|B|Open for Business|Finish your first day of deliveries.|res/menuassets/lorenzoportrait
+2|B|Crossing the River|Reach Riverdale.|white:res/story/racecar
+3|B|Island Hopping|Reach Bora Bora.|white:res/story/pizzacanoe
+4|B|Big City Slice|Reach Tomaha Metro.|white:res/story/pizzacopter
+5|S|Frozen Pizza|Reach the Arctic Outpost.|white:res/story/snowmobile
+6|S|Pie in the Sky|Reach Moon Base Alpha.|white:res/story/moonship
+7|G|Out of This World|Finish the last day of deliveries on Mars.|res/menuassets/lisaportrait
+8|B|Pizza Frenzy!|Deliver 5 pizzas of the same kind in a row.|pizza:pepperoni:5
+9|S|Triple Frenzy|Deliver 15 pizzas of the same kind in a row.|pizza:pepperoni:15
+10|G|Ultra Frenzy|Deliver 30 pizzas of the same kind in a row.|pizza:pepperoni:30
+11|B|Double Decker|Deliver 2 stacked orders in one trip.|stack:2
+12|S|Order Hoarder|Deliver 4 stacked orders in one trip.|stack:4
+13|B|Coupon Clipper|Change an order with a coupon.|coupon:cheese
+14|B|Busted!|Take a crook's order to the police station.|res/specialevents/thiefportrait
+15|B|Model Citizen|Earn a Citizen Award.|res/tips/citizenaward|h
+16|B|Picture Perfect|Make every pizza of a bonus round before time runs out.|pizza:mix:14
+17|B|Star Treatment|Deliver to the Movie Star.|res/specialevents/moviestarportrait
+18|B|Inner Piece|Deliver to the Monk.|res/specialevents/monkportrait
+19|B|Word of Mouth|Deliver to the Gossip.|res/specialevents/gossipportrait
+20|B|Send in the Clown|Deliver to the Clown.|res/specialevents/clownportrait
+21|B|In the Dough|Deliver to the Banker.|res/specialevents/bankerportrait
+22|S|Service with a Smile|Finish a day of deliveries without a single customer giving up.|stars:5
+23|B|Topping Topper|Earn the title Topping Topper in the topping book.|res/pizza/pepperonitopping
+24|S|Executive Chef|Earn the title Executive Chef in the topping book.|toppings:6
+25|G|Frenzy Fanatic|Upgrade every topping all the way and earn the title Frenzy Fanatic.|toppings:12
+26|B|Total Recall|Finish a day in Memory mode.|res/menuassets/paulaportrait
+27|B|Simon Says Pizza|Finish a day in Simon Says mode.|res/menuassets/niccoloportrait
