@@ -1,0 +1,65 @@
+name: Bug report
+description: Something does not work, crashes or looks wrong in the Vita port.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Please do not ask for game files or post links to them: the port only works with your own copy of the game.
+  - type: input
+    id: version
+    attributes:
+      label: Port version
+      description: The version of the VPK you installed (from the Releases page).
+      placeholder: "1.0.0"
+    validations:
+      required: true
+  - type: input
+    id: vita
+    attributes:
+      label: Console and firmware
+      description: PS Vita 1000 / 2000 or PS TV, and the firmware (Settings > System > System Information).
+      placeholder: "PS Vita 2000, 3.65 Ensō"
+    validations:
+      required: true
+  - type: textarea
+    id: plugins
+    attributes:
+      label: Plugins
+      description: The plugins you use (the *KERNEL and *main sections of ur0:tai/config.txt, or a list).
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what happened instead. Which mode and day, if it was during play.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to make it happen again
+      placeholder: |
+        1. Start Speed mode
+        2. ...
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: Attach or paste ux0:data/popcap/pizza/log.txt from right after the problem (a new one is written at every start). Remove anything personal first.
+      render: text
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots
+      description: If it is something you can see, add screenshots (PS + START on the Vita; they are in ux0:picture/SCREENSHOT/). Drag the files here.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I use my own copy of the Windows version of Pizza Frenzy, made into the data folder with build.sh.
+          required: true
+        - label: libshacccg.suprx is at ur0:data/libshacccg.suprx.
+          required: true

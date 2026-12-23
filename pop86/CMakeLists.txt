@@ -22,6 +22,11 @@ set(EXTRA_VPK "")
 if(EXISTS "${ART}/pic0.png")
   list(APPEND EXTRA_VPK FILE "${ART}/pic0.png" "sce_sys/pic0.png")
 endif()
+foreach(f shader_bg.png shader_pizza.png) # the first launch's shader screen (host_vita.c ss_*), made with the LiveArea art when it has them
+  if(EXISTS "${ART}/${f}")
+    list(APPEND EXTRA_VPK FILE "${ART}/${f}" "art/${f}")
+  endif()
+endforeach()
 if(DEFINED LICENSES AND EXISTS "${LICENSES}") # -DLICENSES=<file>: the license texts of everything in the program, as LICENSES.txt in the VPK
   list(APPEND EXTRA_VPK FILE "${LICENSES}" "LICENSES.txt")
 endif()

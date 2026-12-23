@@ -10,6 +10,8 @@ Source: PizzaFrenzy.saf of the player's or packager's own copy of the game (read
 Outputs (one folder, as CMakeLists.txt's ART wants; the VPK puts them where the Bejeweled 3 port has them):
   icon0.png 128x128, pic0.png 960x544, bg.png 840x500 (LiveArea background),
   startup.png 280x158 (the part of bg.png under the gate: no seam), template.xml
+  shader_bg.png 960x544 and shader_pizza.png (RGBA): the first launch's shader screen (host_vita.c ss_*), like Bejeweled 3's: the
+  kitchen dimmed with the logo; the pizza alone, which the Vita shows dark and fills with light from the bottom as the shaders compile
 Gate (style a1): 280x158 at (280, 139) of the background.
 The output is derived from the game: it goes into the VPK only, never into a repository.
 
@@ -130,6 +132,15 @@ def compose(saf, W, H, credit, font):
     return im
 
 
+SS_PIZZA = 270  # the shader screen's pizza: this wide, centred at (480, 302) (host_vita.c SS_PX / SS_PY)
+
+
+def shader_art(saf):
+    im = scene(saf, 960, 544); im = ImageEnhance.Brightness(im).enhance(0.62)  # dimmed, as Bejeweled 3's sky (190 / 256)
+    put(im, picture(saf, 'res/menuassets/pizzafrenzylogo'), 480, 92)
+    pz = scaled(pizza(saf), SS_PIZZA / 376); return im, pz
+
+
 def icon(saf):
     s = 128; im = picture(saf, 'res/menuassets/mainmenubg').convert('RGBA')  # the red and white tablecloth
     im = im.crop((150, 300, 150 + 300, 300 + 300)).resize((s, s), Image.LANCZOS)
@@ -150,6 +161,7 @@ def main():
     x, y, w, h = GATE; save(bg.crop((x, y, x + w, y + h)), os.path.join(a.out, 'startup.png'))
     save(compose(saf, 960, 544, a.credit, font), os.path.join(a.out, 'pic0.png'))
     save(icon(saf), os.path.join(a.out, 'icon0.png'))
+    sb, sp = shader_art(saf); save(sb, os.path.join(a.out, 'shader_bg.png')); sp.save(os.path.join(a.out, 'shader_pizza.png'), optimize=True)
     open(os.path.join(a.out, 'template.xml'), 'w').write(
         '<?xml version="1.0" encoding="utf-8"?>\n\n<livearea style="a1" format-ver="01.00" content-rev="1">\n\t<livearea-background>\n'
         '\t\t<image>bg.png</image>\n\t</livearea-background>\n\n\t<gate>\n\t\t<startup-image>startup.png</startup-image>\n\t</gate>\n</livearea>\n')

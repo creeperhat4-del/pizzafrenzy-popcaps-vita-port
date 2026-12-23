@@ -130,13 +130,17 @@ static void pd_glyph(int b, float x, float y) { // centre x, y; about 24 pixels
 #include <zlib.h>
 typedef struct { short x, y, w, a, c, ok; } gf_glyph;
 static vita2d_texture *gf_tex; static gf_glyph gf_g[128]; static int gf_h, gf_asc, gf_space, gf_tried; static float gf_k = 1;
-static u8 *gf_png(const u8 *p, u32 n, u32 *ow, u32 *oh) { if (n < 33 || memcmp(p, "\x89PNG", 4)) return 0; u32 w = 0, h = 0, zn = 0; u8 *z = malloc(n), *raw = 0, *out = 0; if (!z) return 0;
+static const u8 *gf_pl; static u32 gf_npl; static int gf_ct; // (the last PNG's colour type: 0 grey, 3 palette (gf_pl, gf_npl entries))
+static u8 *gf_png(const u8 *p, u32 n, u32 *ow, u32 *oh) { gf_pl = 0; gf_npl = 0; gf_ct = 0; // (8-bit grey, RGB, palette or RGBA; not interlaced: w * h * bytes per pixel)
+  if (n < 33 || memcmp(p, "\x89PNG", 4)) return 0; u32 w = 0, h = 0, zn = 0, bp = 1; u8 *z = malloc(n), *raw = 0, *out = 0; if (!z) return 0;
   for (u32 o = 8; o + 12 <= n;) { u32 L = (u32)p[o] << 24 | p[o + 1] << 16 | p[o + 2] << 8 | p[o + 3]; const u8 *t = p + o + 4, *d = t + 4; if (o + 12 + L > n) break;
-    if (!memcmp(t, "IHDR", 4)) { w = (u32)d[0] << 24 | d[1] << 16 | d[2] << 8 | d[3]; h = (u32)d[4] << 24 | d[5] << 16 | d[6] << 8 | d[7]; if (d[8] != 8 || d[9] != 0 || d[12] != 0 || w > 1024 || h > 1024) { free(z); return 0; } }
+    if (!memcmp(t, "IHDR", 4)) { w = (u32)d[0] << 24 | d[1] << 16 | d[2] << 8 | d[3]; h = (u32)d[4] << 24 | d[5] << 16 | d[6] << 8 | d[7];
+      if (d[8] != 8 || (d[9] != 0 && d[9] != 2 && d[9] != 3 && d[9] != 6) || d[12] != 0 || w > 1024 || h > 1024) { free(z); return 0; } gf_ct = d[9]; bp = d[9] == 2 ? 3 : d[9] == 6 ? 4 : 1; }
+    else if (!memcmp(t, "PLTE", 4)) { gf_pl = d; gf_npl = L / 3; }
     else if (!memcmp(t, "IDAT", 4)) { memcpy(z + zn, d, L); zn += L; } o += 12 + L; }
-  uLongf rn = (uLongf)(w + 1) * h; if (!w || !h || !(raw = malloc(rn)) || uncompress(raw, &rn, z, zn) != Z_OK || rn != (uLongf)(w + 1) * h || !(out = malloc(w * h))) { free(z); free(raw); free(out); return 0; }
-  for (u32 y = 0; y < h; y++) { const u8 *r = raw + y * (w + 1) + 1; u8 *q = out + y * w, *u = y ? q - w : 0; int f = r[-1];
-    for (u32 x = 0; x < w; x++) { int A = x ? q[x - 1] : 0, B = u ? u[x] : 0, C = x && u ? u[x - 1] : 0, v = r[x];
+  u32 st = w * bp; uLongf rn = (uLongf)(st + 1) * h; if (!w || !h || !(raw = malloc(rn)) || uncompress(raw, &rn, z, zn) != Z_OK || rn != (uLongf)(st + 1) * h || !(out = malloc(st * h))) { free(z); free(raw); free(out); return 0; }
+  for (u32 y = 0; y < h; y++) { const u8 *r = raw + y * (st + 1) + 1; u8 *q = out + y * st, *u = y ? q - st : 0; int f = r[-1];
+    for (u32 x = 0; x < st; x++) { int A = x >= bp ? q[x - bp] : 0, B = u ? u[x] : 0, C = x >= bp && u ? u[x - bp] : 0, v = r[x];
       if (f == 1) v += A; else if (f == 2) v += B; else if (f == 3) v += (A + B) / 2; else if (f == 4) { int pp = A + B - C, pa = abs(pp - A), pb = abs(pp - B), pc = abs(pp - C); v += pa <= pb && pa <= pc ? A : pb <= pc ? B : C; }
       q[x] = (u8)v; } }
   free(z); free(raw); *ow = w; *oh = h; return out; }
@@ -144,7 +148,7 @@ static int gf_attr(const char *x, const char *end, const char *nm) { const char 
 static void gf_load(void) { if (gf_tried) return; gf_tried = 1; const u8 *png; const char *xml; u32 np, nx; if (!game_pad_font || !game_pad_font(&png, &np, &xml, &nx)) return;
   char *x = malloc(nx + 1); if (!x) return; memcpy(x, xml, nx); x[nx] = 0; const char *fe = strchr(x, '>'); if (!fe) { free(x); return; }
   gf_h = gf_attr(x, fe, "height"); gf_asc = gf_attr(x, fe, "ascent"); gf_space = gf_attr(x, fe, "spaceWidth"); u32 w, h; u8 *a = gf_png(png, np, &w, &h);
-  if (!a || gf_h <= 0 || gf_h > 200 || gf_asc <= 0) { free(x); free(a); fprintf(stderr, "[pad] the game's font: not readable, system font\n"); return; }
+  if (!a || gf_ct != 0 || gf_h <= 0 || gf_h > 200 || gf_asc <= 0) { free(x); free(a); fprintf(stderr, "[pad] the game's font: not readable, system font\n"); return; }
   int row = -1, cx = 0, n = 0; for (const char *q = x; *q; q++) { if (!strncmp(q, "<!-- row", 8)) { row++; cx = 0; continue; } if (strncmp(q, "<glyph", 6) || row < 0) continue; const char *e = strchr(q, '>'); if (!e) break;
     int ch = gf_attr(q, e, "char"), ga = gf_attr(q, e, "a"), gb = gf_attr(q, e, "b"), gc = gf_attr(q, e, "c"); if (gb < 0 || ga == -9999 || gc == -9999) break;
     if (ch > 32 && ch < 128) { gf_g[ch] = (gf_glyph){ (short)(cx + 1), (short)(row * (gf_h + 2) + 1), (short)gb, (short)ga, (short)gc, 1 }; n++; } cx += gb + 2; q = e; }
@@ -273,15 +277,68 @@ static void tp_release(u32 off, u32 n) { n = (n + 255) & ~255u; u32 i = 0; while
   if (i < tp_n && off + n == tp_free[i].off) { tp_free[i].off = off; tp_free[i].size += n; return; }
   if (tp_n == TP_MAX) return; memmove(&tp_free[i + 1], &tp_free[i], (tp_n - i) * sizeof tp_free[0]); tp_free[i].off = off; tp_free[i].size = n; tp_n++; }
 static void shark_log(const char *m, shark_log_level l, int line) { fprintf(stderr, "libshacccg %d, line %d: %s\n", (int)l, line, m); }
+// The first launch (the user, 2026-12-23: "add a screen for shader compilation like the bj3", then "make it match the bj3 one (the
+// pizza as the loading bar was cool)"): while the shaders that are not in the cache yet compile, a screen like Bejeweled 3's: the
+// kitchen dimmed with the logo (app0:art/shader_bg.png), the pizza dark and filling with its own light from the bottom as they are
+// done (app0:art/shader_pizza.png; a glint at the edge of the light), "Preparing shaders  k of n" and "This only happens the first
+// time" in the game's font. The pictures are made from the player's own copy at build time (tools/livearea_pizza.py); without them
+// the words show on black. A thread of its own draws it, smooth while the main thread compiles (which draws nothing meanwhile).
+// Later launches never get here.
+#define SS_PX 480
+#define SS_PY 302
+static vita2d_texture *ss_bg, *ss_lit, *ss_dark, *ss_glint; static volatile int ss_total, ss_done, ss_end; static int ss_shown; static SceUID ss_th = -1; static u64 ss_t0;
+static vita2d_texture *ss_pic(const char *path, int kind) { // kind 0: as it is; 1: unlit (dark); 2: the glint (bright, opaque part only)
+  FILE *f = fopen(path, "rb"); if (!f) return 0; fseek(f, 0, SEEK_END); long n = ftell(f); fseek(f, 0, SEEK_SET); u8 *b = n > 0 && n < 4 << 20 ? malloc((size_t)n) : 0;
+  u32 w = 0, h = 0; u8 *px = b && fread(b, 1, (size_t)n, f) == (size_t)n ? gf_png(b, (u32)n, &w, &h) : 0; fclose(f); vita2d_texture *t = 0;
+  if (px && (gf_ct != 3 || gf_pl) && (t = vita2d_create_empty_texture(w, h))) { u32 *d = vita2d_texture_get_datap(t), st = vita2d_texture_get_stride(t) / 4;
+    for (u32 y = 0; y < h; y++) for (u32 x = 0; x < w; x++) { u32 i = y * w + x, r, g, bl, al = 255;
+      if (gf_ct == 3) { u32 k = px[i]; const u8 *c = k < gf_npl ? gf_pl + 3 * k : (const u8 *)"\0\0\0"; r = c[0]; g = c[1]; bl = c[2]; }
+      else if (gf_ct == 6) { r = px[4 * i]; g = px[4 * i + 1]; bl = px[4 * i + 2]; al = px[4 * i + 3]; } else if (gf_ct == 2) { r = px[3 * i]; g = px[3 * i + 1]; bl = px[3 * i + 2]; } else r = g = bl = px[i];
+      if (kind == 1) { u32 l = (2 * r + 5 * g + bl) >> 3; r = l * 44 >> 8; g = l * 36 >> 8; bl = l * 32 >> 8; } // (as Bejeweled 3's dark gem, warm)
+      else if (kind == 2) { r = r + 90 > 255 ? 255 : r + 90; g = g + 90 > 255 ? 255 : g + 90; bl = bl + 90 > 255 ? 255 : bl + 90; al = al >= 250 ? 255 : 0; }
+      d[y * st + x] = al << 24 | bl << 16 | g << 8 | r; }
+    vita2d_texture_set_filters(t, SCE_GXM_TEXTURE_FILTER_LINEAR, SCE_GXM_TEXTURE_FILTER_LINEAR); }
+  free(px); free(b); return t; }
+static void ss_draw(float part, const char *l1, const char *l2) {
+  vita2d_start_drawing(); vita2d_clear_screen();
+  if (ss_bg) vita2d_draw_texture(ss_bg, 0, 0);
+  if (ss_dark && ss_lit) { int w = (int)vita2d_texture_get_width(ss_lit), h = (int)vita2d_texture_get_height(ss_lit); float x = SS_PX - w / 2, y = SS_PY - h / 2;
+    int cut = h - (int)((float)h * (part < 0 ? 0 : part > 1 ? 1 : part) + 0.5f); vita2d_draw_texture(ss_dark, x, y);
+    if (part > 0) vita2d_draw_texture_part(ss_lit, x, y + cut, 0, cut, w, h - cut);
+    if (part > 0 && part < 1 && ss_glint) for (int k = 0; k < 3 && cut + k < h; k++) vita2d_draw_texture_tint_part(ss_glint, x, y + cut + k, 0, cut + k, w, 1, k == 0 ? 0xffffffffu : k == 1 ? 0xb4ffffffu : 0x70ffffffu); }
+  tx_draw(480 - tx_w(1.5f, l1) / 2, 482, 0xffffffffu, 1.5f, l1);
+  tx_draw(480 - tx_w(1.0f, l2) / 2, 520, 0xffd8d8d8u, 1.0f, l2);
+  vita2d_end_drawing(); vita2d_wait_rendering_done(); vita2d_swap_buffers(); }
+static int ss_thread(SceSize as, void *ap) { (void)as; (void)ap;
+  ss_bg = ss_pic("app0:art/shader_bg.png", 0); ss_lit = ss_pic("app0:art/shader_pizza.png", 0); ss_dark = ss_pic("app0:art/shader_pizza.png", 1); ss_glint = ss_pic("app0:art/shader_pizza.png", 2);
+  if (!pd_font) pd_font = vita2d_load_default_pgf(); gf_load();
+  fprintf(stderr, "[shaders] first launch screen: pictures %s, shown after %.2f s\n", ss_bg && ss_lit ? "from the VPK" : "missing (words only)", (double)(host_us() - ss_t0) / 1e6);
+  float shown = -1; char l[64]; const char *sm = "This only happens the first time";
+  for (;;) { int end = ss_end, tot = ss_total > 0 ? ss_total : 1, done = end == 1 ? tot : ss_done < tot ? ss_done : tot; float want = (float)done / (float)tot;
+    if (end == 2) { for (int i = 0; i < 2; i++) ss_draw(0, "The shader compiler is missing", "Put libshacccg.suprx in ur0:data (see the README)"); sceKernelDelayThread(6000000); break; }
+    if (shown < 0) shown = want; else if (shown < want) { float st = (want - shown) * 0.12f; shown += st < 0.008f ? 0.008f : st; if (shown > want) shown = want; }
+    snprintf(l, sizeof l, "Preparing shaders  %d of %d", done < tot ? done + 1 : tot, tot); ss_draw(shown, l, sm);
+    if (end == 1 && shown >= 1) { ss_draw(1, l, sm); sceKernelDelayThread(350000); break; } } // (both buffers full: the last picture stays until the game draws)
+  vita2d_wait_rendering_done(); vita2d_texture *tx[4] = {ss_bg, ss_lit, ss_dark, ss_glint}; for (int i = 0; i < 4; i++) if (tx[i]) vita2d_free_texture(tx[i]); ss_bg = ss_lit = ss_dark = ss_glint = 0;
+  sceKernelExitThread(0); return 0; }
+static void ss_start(void) { if (ss_shown) return; ss_shown = 1; ss_t0 = host_us(); ss_th = sceKernelCreateThread("pop_shader_screen", ss_thread, 0x10000100, 0x40000, 0, 0, NULL); if (ss_th >= 0) sceKernelStartThread(ss_th, 0, NULL); }
+static void ss_finish(int missing) { if (ss_th < 0) return; ss_end = missing ? 2 : 1; SceUInt to = 15000000; sceKernelWaitThreadEnd(ss_th, NULL, &to); sceKernelDeleteThread(ss_th); ss_th = -1;
+  fprintf(stderr, "[shaders] first launch screen: %d of %d compiled, %.2f s in all\n", ss_done, ss_total, (double)(host_us() - ss_t0) / 1e6); }
+static void g_path(const char *src, char *p, size_t n) { u32 hs = 2166136261u; for (const char *c = src; *c; c++) hs = (hs ^ (u8)*c) * 16777619u; snprintf(p, n, "ux0:data/popcap/gxp/%08x.gxp", (unsigned)hs); }
+static int g_cached(const char *src) { char p[96]; g_path(src, p, sizeof p); SceIoStat st; return sceIoGetstat(p, &st) >= 0 && st.st_size > 0; }
 static SceGxmProgram *g_prog(const char *src, int frag, int *sh) {
-  u32 hs = 2166136261u; for (const char *c = src; *c; c++) hs = (hs ^ (u8)*c) * 16777619u; char p[96]; snprintf(p, sizeof p, "ux0:data/popcap/gxp/%08x.gxp", (unsigned)hs);
+  char p[96]; g_path(src, p, sizeof p);
   FILE *f = fopen(p, "rb"); if (f) { fseek(f, 0, SEEK_END); long n = ftell(f); fseek(f, 0, SEEK_SET); void *b = n > 0 ? malloc((size_t)n) : 0; if (b && fread(b, 1, (size_t)n, f) == (size_t)n && !sceGxmProgramCheck((const SceGxmProgram *)b)) { fclose(f); return (SceGxmProgram *)b; } free(b); fclose(f); }
+  if (ss_total && *sh >= 0) ss_start();
   if (!*sh) { shark_install_log_cb(shark_log); shark_set_warnings_level(SHARK_WARN_SILENT); if (shark_init_simple(NULL) < 0) { fprintf(stderr, "GPU drawing: libshacccg missing (ur0:data/libshacccg.suprx)\n"); *sh = -1; return 0; } *sh = 1; }
   if (*sh < 0) return 0;
   uint32_t n = (uint32_t)strlen(src); SceGxmProgram *r = shark_compile_shader(src, &n, frag ? SHARK_FRAGMENT_SHADER : SHARK_VERTEX_SHADER); if (!r) { fprintf(stderr, "GPU drawing: shader compile failed\n"); shark_clear_output(); return 0; }
-  void *b = malloc(n); memcpy(b, r, n); shark_clear_output(); sceIoMkdir("ux0:data/popcap/gxp", 0777); f = fopen(p, "wb"); if (f) { fwrite(b, 1, n, f); fclose(f); } fprintf(stderr, "GPU drawing: compiled %s shader (%u bytes) -> %s\n", frag ? "fragment" : "vertex", (unsigned)n, p); return (SceGxmProgram *)b; }
+  void *b = malloc(n); memcpy(b, r, n); shark_clear_output(); sceIoMkdir("ux0:data/popcap/gxp", 0777); f = fopen(p, "wb"); if (f) { fwrite(b, 1, n, f); fclose(f); } fprintf(stderr, "GPU drawing: compiled %s shader (%u bytes) -> %s\n", frag ? "fragment" : "vertex", (unsigned)n, p); ss_done++; return (SceGxmProgram *)b; }
 static int g_init(void) {
-  v2d_init(); int sh = 0; SceGxmProgram *vp = g_prog(g_vs, 0, &sh), *fp = vp ? g_prog(g_fs, 1, &sh) : 0, *fpo = fp ? g_prog(g_fso, 1, &sh) : 0; if (sh > 0) shark_end(); if (!vp || !fp || !fpo) return 0;
+  v2d_init(); ss_total = !g_cached(g_vs) + !g_cached(g_fs) + !g_cached(g_fso);
+  int sh = 0; SceGxmProgram *vp = g_prog(g_vs, 0, &sh), *fp = vp ? g_prog(g_fs, 1, &sh) : 0, *fpo = fp ? g_prog(g_fso, 1, &sh) : 0; if (sh > 0) shark_end();
+  if (ss_shown) ss_finish(sh < 0); // (the end of the first launch's screen: full, or what is missing)
+  if (!vp || !fp || !fpo) return 0;
   SceGxmShaderPatcher *pt = vita2d_get_shader_patcher(); SceGxmShaderPatcherId vid, fid, fido; if (sceGxmShaderPatcherRegisterProgram(pt, vp, &vid) < 0 || sceGxmShaderPatcherRegisterProgram(pt, fp, &fid) < 0 || sceGxmShaderPatcherRegisterProgram(pt, fpo, &fido) < 0) { fprintf(stderr, "GPU drawing: register failed\n"); return 0; }
   static const char *an[4] = {"aPos", "aUv", "aMul", "aAdd"}; static const u8 off[4] = {0, 8, 16, 20}, cnt[4] = {2, 2, 4, 4}; SceGxmVertexAttribute at[4];
   for (int i = 0; i < 4; i++) { const SceGxmProgramParameter *pa = sceGxmProgramFindParameterByName(vp, an[i]); if (!pa) { fprintf(stderr, "GPU drawing: no %s\n", an[i]); return 0; } at[i].streamIndex = 0; at[i].offset = off[i]; at[i].format = i == 2 ? SCE_GXM_ATTRIBUTE_FORMAT_U8N : SCE_GXM_ATTRIBUTE_FORMAT_F32; at[i].componentCount = cnt[i]; at[i].regIndex = (unsigned short)sceGxmProgramParameterGetResourceIndex(pa); }

@@ -19,6 +19,19 @@ I did it this way because I have a full-time job. I don't have the time to rever
 just want to play these games on the go. If you would rather not use or support AI-assisted software, that is a fair
 position. Please don't download it, and no hard feelings.
 
+## Screenshots
+
+Taken on a PS Vita.
+
+| | |
+|---|---|
+| ![Main menu](docs/screenshots/menu.png) | ![A day in Speed mode](docs/screenshots/day.png) |
+| Main menu, with the controller's selection frame and button prompts | A day in Speed mode: the stick moves the pointer |
+| ![Bonus round](docs/screenshots/bonus_round.png) | ![Topping selection](docs/screenshots/toppings.png) |
+| The bonus round (a trophy just unlocked) | Choosing the day's toppings |
+| ![Bonus report](docs/screenshots/daily_report.png) | ![Story](docs/screenshots/story.png) |
+| The bonus report | A story between days ("Circle to skip") |
+
 ## About this account
 
 The account hosting this repository is a throwaway account, created only for these releases.
@@ -33,9 +46,9 @@ This repository does **not** contain the game: no executable, no code generated 
 sounds. You need your own legally obtained copy of Pizza Frenzy for Windows.
 
 The VPK on the Releases page contains the program: the port's own code and the game's program, translated to C and compiled
-for the Vita. Apart from the LiveArea pictures and the trophy pack's icons, which are composed from the game's own art, it
-contains no pictures, sounds, music or data files of the game and not the original executable. It does not run without
-them. You copy your game's folder to `ux0:data/popcap/pizza/` on your Vita (see [Installing](#installing)).
+for the Vita. Apart from the LiveArea pictures, the two pictures of the first-launch screen and the trophy pack's icons, which
+are composed from the game's own art, it contains no pictures, sounds, music or data files of the game and not the original
+executable. It does not run without them. You copy your game's folder to `ux0:data/popcap/pizza/` on your Vita (see [Installing](#installing)).
 
 The program never downloads anything, and neither it nor the build script tells you where to get the game. Please do not
 ask for game files or links to them in the issues, and don't post any.
@@ -52,6 +65,10 @@ Working:
 - Save backups: after the save changes, the port keeps the last three copies (see [Saves](#saves)). If the save is damaged,
   for example by a flat battery while the game is writing it, the port puts the newest good copy back when it starts.
 - QUIT on the main menu goes back to the LiveArea.
+- No global high scores: GameHouse's server is long gone, so the "See Global Scores" button and the question after a game
+  whether to post the score there are removed. HIGH SCORES shows your own scores.
+- On the first launch a screen shows while the drawing shaders are prepared (a pizza fills up as they are done; a second or
+  two). Later launches skip it.
 - OPTIONS has only the settings that make sense on the Vita: sound, music and the story replay. FULL SCREEN is removed.
 - Sound effects and music. The sounds are converted once on your PC, so the Vita does not decode them while you play.
 - Controls for the Vita's buttons and touch screen, with button prompts at the sides of the screen (see [Controls](#controls)).
@@ -62,10 +79,11 @@ Working:
 
 Known issues:
 
-- **The game can crash after the final day of Speed mode.** This happens in the original Windows game too. The port has not
-  fixed it yet.
+- **Crash after the final day.** The Windows game is known to crash there. Right after the last day it asks whether to post
+  the score to GameHouse's global high-score list, whose server is gone; that is the likely cause. The port never asks (it has
+  no global high scores), and in tests on a PC it goes on to the high scores and the menu without a crash. Not yet confirmed
+  on a Vita.
 - Memory mode and Simon Says mode are much less tested than Speed mode.
-- The first launch takes a little longer, because the drawing shaders are compiled once (see [Requirements](#requirements)).
 - The help pictures (the "How to play" pages) still show the PC's mouse in their painted text.
 - Long sessions are not tested enough yet.
 
@@ -149,7 +167,8 @@ The result is in `release/`:
 - VitaSDK is installed to `~/vitasdk` if you don't have it. OpenJPEG is downloaded and built for the Vita.
 - If a step fails, the script shows the end of its log. Fix the cause and run the same command again; finished steps are
   not repeated.
-- The VPK you build has the LiveArea pictures and the trophy pack too: the script makes them from your copy of the game.
+- The VPK you build has the LiveArea pictures, the first-launch screen's pictures and the trophy pack too: the script
+  makes them from your copy of the game.
 
 ### What is in `pop86/`
 
@@ -158,11 +177,12 @@ The result is in `release/`:
 - `host_vita.c`: the Vita side: picture, GPU drawing, sound, buttons, touch screen, on-screen keyboard.
 - `host_sdl.c`: the PC side, used to convert the sounds and to test.
 - `hooks.c`, `native/pizza/`: functions of the game rewritten as native code, because the translated ones are too slow on the
-  Vita (image scaling and filters, JPEG decoding, drawing), plus the controller, touch, trophies and the reworded texts.
+  Vita (image scaling and filters, JPEG decoding, drawing), plus the controller, touch, trophies, the reworded texts,
+  the player name from the Vita's username and the removed global high scores.
 - `hooks/pizza.txt`: which parts of the game's program the native functions replace.
 - `pad.h`, `touch.h`: the controller and touch controls; `bars.h`: the side bars.
 - `trophy_vita.c`, `trophy_pack.py`, `native/pizza/trophies.txt`: the trophies and the trophy pack.
-- `tools/livearea_pizza.py`: makes the LiveArea pictures from the game's own art.
+- `tools/livearea_pizza.py`: makes the LiveArea pictures and the first-launch screen's pictures from the game's own art.
 
 ## Saves
 

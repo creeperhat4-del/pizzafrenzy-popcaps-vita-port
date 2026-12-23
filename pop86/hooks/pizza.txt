@@ -55,3 +55,10 @@
 48da20 func H_snd_open
 4976b0 func H_snd_rewind
 4976e0 func H_snd_dtor
+# No global high-score prompt (the user, 2026-12-23: "we don't connect to those"; GameHouse's server is gone, and on Windows the game
+# crashes after the last day when it tries): the end of a game's test [[app+0x120]+0xc] > 0 -> "post your score to the global list?"
+# is skipped; the game goes on as after NO (on to the high scores). Three copies of the test: the end of a game (two paths: 4076c7,
+# 408416) and the action handler (40d8cc). native/pizza/text.c
+4076c7 407708 H_pz_no_global
+408416 408457 H_pz_no_global
+40d8cc 40d8ed H_pz_no_global

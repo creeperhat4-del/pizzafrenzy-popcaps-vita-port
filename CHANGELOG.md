@@ -13,5 +13,8 @@
 - Save backups: the last three copies of the save are kept, and a damaged save is put back from them when the game starts.
 - OPTIONS without FULL SCREEN and without the version line.
 - QUIT goes back to the LiveArea.
+- No global high scores: GameHouse's server is gone, so the "post your score to the global list?" prompt after a game and the
+  "See Global Scores" button are removed. The Windows game crashes after the last day, most likely at this prompt.
+- A first-launch screen while the shaders are prepared: the pizza fills with light as they are done.
 - 28 trophies with a platinum (needs NoTrpDrm). LiveArea pictures and trophy icons composed from the game's own art.
 - 28 to 30 fps at 444 MHz.

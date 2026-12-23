@@ -31,6 +31,14 @@ static const trule TR_SAF[] = {
     "\t\t\t<checkBox\r\n\t\t\t\tname=\"fullScreenOptionCheck\"\r\n\t\t\t\taction=\"toggleFullScreen\"\r\n"
     "\t\t\t\tuncheckedImg=\"res/menuAssets/checkButtonNormal.jpg\"\r\n\t\t\t\tcheckedImg=\"res/menuAssets/checkButtonCheckedNormal.jpg\"\r\n"
     "\t\t\t\tx=\"15\"\r\n\t\t\t\ty=\"0\"\r\n\t\t\t\tpivot=\"center\"\r\n\t\t\t/>", "<group x=\"30\" y=\"65\">" },
+  // HIGH SCORES without the global list (the user, 2026-12-23: "fix that global high score list though as we don't connect to those"):
+  // the "See Global Scores" button and its two labels become spaces. The program never looks the button or the labels up by name
+  // (only the groups globalText / personalText, which stay), so the screen always shows the personal scores.
+  { "\t\t<imageButton name=\"ToggleGlobal\"\r\n\t\t\tupImg=\"res/menuAssets/button_off.jpg\"\r\n\t\t\toverImg=\"res/menuAssets/button_over.jpg\"\r\n"
+    "\t\t\tactiveImg=\"res/menuAssets/button_down.jpg\"\r\n\t\t\taction=\"toggleGlobalHighScore\"\r\n\t\t\tactiveSound=\"res\\sounds\\menu_clicked.ogg\"\r\n"
+    "\t\t\tx=\"-200\"\r\n\t\t\ty=\"460\"\r\n\t\t\tscaleX=\"0.65\" scaleY=\"0.65\"\r\n\t\t\tpivot=\"center\"\r\n\t\t/>", "" },
+  { "<text name=\"togglePersonalText\" string=\"See Personal Scores\" font=\"res/fonts/buttonFont.xml\" x=\"-200\" y=\"460\" xAlign=\"center\" yAlign=\"middle\" color=\"0,0,0\" />", "" },
+  { "<text name=\"toggleGlobalText\" string=\"See Global Scores\" font=\"res/fonts/buttonFont.xml\" x=\"-200\" y=\"460\" xAlign=\"center\" yAlign=\"middle\" color=\"0,0,0\" />", "" },
 };
 // the program's strings
 static const trule TR_EXE[] = {
@@ -38,6 +46,9 @@ static const trule TR_EXE[] = {
   { "Version %s", "" }, // (OPTIONS' bottom line; the port has no Windows version resource, so it read "Version no version info". The
                          //  user, 2026-12-23: "remove the version no version info": the format becomes empty and the line draws nothing.)
 };
+// hooks/pizza.txt 4076c7.., 408416.., 40d8cc..: the end of a game never asks to post the score to GameHouse's global list (gone; the port has no
+// internet). Nothing to do: the translated code goes on at 40d8ed, the game's own path for "no prompt" (as after NO).
+void H_pz_no_global(cpu_t *c) { (void)c; }
 typedef struct { u32 off, n; u8 *b; } tpatch; // (bytes to serve instead of the file's at off .. off + n)
 static tpatch TP[64]; static int ntp;
 static void exe_patch(void) { for (unsigned r = 0; r < sizeof TR_EXE / sizeof TR_EXE[0]; r++) { size_t lf = strlen(TR_EXE[r].find), lp = strlen(TR_EXE[r].put); if (lp > lf) continue;
